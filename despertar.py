@@ -1,4 +1,5 @@
 import sys
+import time
 from playwright.sync_api import sync_playwright
 
 URLS_APPS = [
@@ -14,6 +15,26 @@ URLS_APPS = [
     "https://indicadoressergem-v8unrsuexspnaq2w42ax3p.streamlit.app/",
     "https://repartos-mzaur5xsptkmmbaudp7kqw.streamlit.app/"
 ]
+
+def app_cargada_en_frames(page):
+    """Revisa si el contenedor de Streamlit ya es visible en la página o en algún iframe."""
+    for frame in page.frames:
+        try:
+            # Buscamos stAppViewContainer o el contenedor principal de la app
+            if frame.locator('[data-testid="stAppViewContainer"], .stApp').count() > 0:
+                return True
+        except Exception:
+            continue
+    return False
+
+def esperar_app_lista(page, timeout_segundos=90):
+    """Espera activamente hasta que la app cargue dentro de su iframe."""
+    inicio = time.time()
+    while time.time() - inicio < timeout_segundos:
+        if app_cargada_en_frames(page):
+            return True
+        page.wait_for_timeout(2000)
+    return False
 
 def despertar_todas():
     errores = []
@@ -45,15 +66,17 @@ def despertar_todas():
                 if boton.count() > 0:
                     print("⚠️ App dormida (Zzz). Haciendo clic para despertar...")
                     boton.first.click()
-                    # Esperar hasta 90 segundos a que Streamlit levante el contenedor real
-                    page.wait_for_selector('[data-testid="stAppViewContainer"]', timeout=90000)
-                    page.wait_for_timeout(5000)
-                    print("🎉 ¡Despertada y activa!")
+                    if esperar_app_lista(page, timeout_segundos=90):
+                        page.wait_for_timeout(4000) # Mantener WebSocket activo
+                        print("🎉 ¡Despertada y verificada dentro del iframe!")
+                    else:
+                        raise TimeoutError("Se hizo clic pero la app no cargó en 90s.")
                 else:
-                    # Confirmar que la aplicación cargó correctamente
-                    page.wait_for_selector('[data-testid="stAppViewContainer"]', timeout=45000)
-                    page.wait_for_timeout(3000)
-                    print("✅ Ya estaba despierta y operativa.")
+                    if esperar_app_lista(page, timeout_segundos=30):
+                        page.wait_for_timeout(2000)
+                        print("✅ Ya estaba despierta y verificada.")
+                    else:
+                        raise TimeoutError("No apareció botón de despertar ni cargó la app en 30s.")
 
             except Exception as e:
                 print(f"❌ Error con {url}: {e}")
