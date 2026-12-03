@@ -20,14 +20,13 @@ def app_cargada_en_frames(page):
     """Revisa si el contenedor de Streamlit ya es visible en la página o en algún iframe."""
     for frame in page.frames:
         try:
-            # Buscamos stAppViewContainer o el contenedor principal de la app
             if frame.locator('[data-testid="stAppViewContainer"], .stApp').count() > 0:
                 return True
         except Exception:
             continue
     return False
 
-def esperar_app_lista(page, timeout_segundos=90):
+def esperar_app_lista(page, timeout_segundos=150):
     """Espera activamente hasta que la app cargue dentro de su iframe."""
     inicio = time.time()
     while time.time() - inicio < timeout_segundos:
@@ -38,7 +37,7 @@ def esperar_app_lista(page, timeout_segundos=90):
 
 def despertar_todas():
     errores = []
-    print(f"🚀 Iniciando revisión de {len(URLS_APPS)} aplicaciones...")
+    print(f"🚀 Iniciando revisión de {len(URLS_APPS)} aplicaciones...", flush=True)
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -49,12 +48,11 @@ def despertar_todas():
         page = context.new_page()
 
         for i, url in enumerate(URLS_APPS, start=1):
-            print(f"\n[{i}/{len(URLS_APPS)}] 🔗 Visitando: {url}")
+            print(f"\n[{i}/{len(URLS_APPS)}] 🔗 Visitando: {url}", flush=True)
             try:
                 page.goto(url, wait_until="domcontentloaded", timeout=60000)
                 page.wait_for_timeout(4000)
 
-                # Buscar el botón de despertar en la página principal o dentro de iframes
                 boton = page.locator('button:has-text("Yes, get this app back up!")')
                 if boton.count() == 0:
                     for frame in page.frames:
@@ -64,34 +62,34 @@ def despertar_todas():
                             break
 
                 if boton.count() > 0:
-                    print("⚠️ App dormida (Zzz). Haciendo clic para despertar...")
+                    print("⚠️ App dormida (Zzz). Haciendo clic para despertar...", flush=True)
                     boton.first.click()
-                    if esperar_app_lista(page, timeout_segundos=90):
-                        page.wait_for_timeout(4000) # Mantener WebSocket activo
-                        print("🎉 ¡Despertada y verificada dentro del iframe!")
+                    if esperar_app_lista(page, timeout_segundos=150):
+                        page.wait_for_timeout(4000)
+                        print("🎉 ¡Despertada y verificada dentro del iframe!", flush=True)
                     else:
-                        raise TimeoutError("Se hizo clic pero la app no cargó en 90s.")
+                        raise TimeoutError("Se hizo clic pero la app no cargó en 150s.")
                 else:
-                    if esperar_app_lista(page, timeout_segundos=30):
+                    if esperar_app_lista(page, timeout_segundos=45):
                         page.wait_for_timeout(2000)
-                        print("✅ Ya estaba despierta y verificada.")
+                        print("✅ Ya estaba despierta y verificada.", flush=True)
                     else:
-                        raise TimeoutError("No apareció botón de despertar ni cargó la app en 30s.")
+                        raise TimeoutError("No apareció botón de despertar ni cargó la app en 45s.")
 
             except Exception as e:
-                print(f"❌ Error con {url}: {e}")
+                print(f"❌ Error con {url}: {e}", flush=True)
                 errores.append(url)
 
         browser.close()
-        print("\n🛑 Navegador cerrado.")
+        print("\n🛑 Navegador cerrado.", flush=True)
 
     if errores:
-        print(f"\n⚠️ Resumen: Fallaron {len(errores)} aplicaciones:")
+        print(f"\n⚠️ Resumen: Fallaron {len(errores)} aplicaciones:", flush=True)
         for err in errores:
-            print(f" - {err}")
+            print(f" - {err}", flush=True)
         sys.exit(1)
     else:
-        print("\n✨ ¡Todas las aplicaciones están despiertas y operativas!")
+        print("\n✨ ¡Todas las aplicaciones están despiertas y operativas!", flush=True)
 
 if __name__ == "__main__":
     despertar_todas()
