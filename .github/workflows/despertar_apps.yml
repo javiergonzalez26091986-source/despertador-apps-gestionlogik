@@ -2,9 +2,9 @@ name: Despertador Maestro Apps Gestión Logik
 
 on:
   schedule:
-    # Se ejecuta cada 4 horas (00:00, 04:00, 08:00, 12:00, 16:00, 20:00 UTC)
-    - cron: '0 */4 * * *'
-  workflow_dispatch: # Permite ejecutarlo manualmente desde la pestaña Actions
+    # Se ejecuta cada 2 horas para evitar retrasos de cola en GitHub
+    - cron: '0 */2 * * *'
+  workflow_dispatch:
 
 jobs:
   despertar:
@@ -26,4 +26,4 @@ jobs:
           playwright install chromium --with-deps
 
       - name: Ejecutar el script despertador
-        run: python despertar.py
+        run: python -u despertar.py
